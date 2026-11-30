@@ -55,7 +55,8 @@ roiMetrics=function(event,insight,metrics){
 function rtInstall(){
   if(document.getElementById('rtStyle'))return;
   const s=document.createElement('style');s.id='rtStyle';s.textContent=`
-    .rt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:11px}
+    .rt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+    #rtRoiEff{margin:0 0 10px}
     .rt-card{padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.76)}
     .rt-card span{display:block;color:var(--muted);font-size:9px;font-weight:800}.rt-card strong{display:block;margin-top:4px;font-size:13px;white-space:nowrap}
     .rt-profile{margin:0 0 14px;padding:15px;border:1px solid rgba(37,99,235,.13);border-radius:18px;background:linear-gradient(135deg,rgba(37,99,235,.045),rgba(124,58,237,.025))}
