@@ -131,6 +131,13 @@
     .card-actions{display:flex;gap:6px;flex-shrink:0} .event-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px} .meta{padding:10px 11px;border-radius:12px;background:var(--soft)}
     .meta span{display:block;margin-bottom:3px;color:var(--muted);font-size:9px} .meta strong{display:block;font-size:11px;line-height:1.4;word-break:break-word}
 
+    .ev-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin-top:4px;scrollbar-width:thin}
+    .ev-chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:120px;max-width:230px;padding:10px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.5);cursor:pointer;text-align:left;font:inherit;color:var(--text)}
+    .ev-chip b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-chip small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+    .ev-chip.on{border-color:rgba(57,115,246,.5);background:rgba(255,255,255,.92);box-shadow:0 0 0 3px rgba(57,115,246,.1)}
+    .ev-chip .n{font-size:18px;font-weight:800;line-height:1.1}.ev-chip .n em{font-style:normal;font-size:10.5px;font-weight:700;color:#b91c1c;margin-left:6px}
+    tr.ev-group td{background:rgba(57,115,246,.06);font-weight:800;font-size:12.5px;padding:10px 12px;cursor:pointer;white-space:nowrap}
+    tr.ev-group td span{font-weight:600;color:var(--muted);margin-left:10px;font-size:11.5px}
     .vq{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
     .vq-code{display:flex;flex-direction:column;align-items:center;gap:10px}
     .vq-img{width:200px;height:200px;padding:12px;border-radius:20px;background:#fff;box-shadow:0 10px 26px rgba(54,49,85,.08)}.vq-img svg{width:100%;height:100%;display:block}
@@ -365,6 +372,7 @@
         <div class="field"><label>Lead 등급</label><select id="leadGradeFilter"><option value="">전체</option><option>Hot</option><option>Warm</option><option>Cold</option></select></div>
         <div class="field"><label>F/U 상태</label><select id="leadStatusFilter"><option value="">전체</option><option>미접촉</option><option>1차 컨택</option><option>회신 대기</option><option>협의 중</option><option>견적·제안</option><option>샘플·데모</option><option>완료</option><option>보류</option><option>종료</option></select></div>
       </div>
+      <div id="leadEventChips" class="ev-chips"></div>
       <div class="table-wrap"><table><thead><tr><th>행사</th><th>회사</th><th>국가</th><th>유형</th><th>관심제품</th><th>등급</th><th>F/U 상태</th><th>최근 액션</th><th>다음 액션일</th><th>내부 담당</th><th>연락처</th><th>저장</th></tr></thead><tbody id="leadTableBody"></tbody></table></div>
     </section>
   </section>
@@ -917,9 +925,24 @@ function getFilteredLeads(){
   const q=leadSearch.value.trim().toLowerCase(),ev=leadEventFilter.value,g=leadGradeFilter.value,s=leadStatusFilter.value;
   return leads.filter(l=>{const h=[l.company,l.country,l.contactName,l.email,l.products,l.owner,l.memo].join(' ').toLowerCase();return(!q||h.includes(q))&&(!ev||String(l.eventId)===String(ev))&&(!g||l.grade===g)&&(!s||l.followUpStatus===s)}).sort((a,b)=>(a.nextActionDate||'9999').localeCompare(b.nextActionDate||'9999'))
 }
+function leadEventMeta(id,name){const e=events.find(x=>String(x.id)===String(id));return{id:String(id||''),name:(e&&e.name)||name||'행사 미지정',start:(e&&e.startDate)||'',end:(e&&e.endDate)||''}}
+function leadStats(a){return{n:a.length,doc:a.filter(l=>l.role==='의사').length,qr:a.filter(l=>l.source==='QR').length,hot:a.filter(l=>l.grade==='Hot').length}}
+function pickLeadEvent(id){leadEventFilter.value=id;renderLeads();document.getElementById('leadEventChips').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function renderLeads(){
-  const a=getFilteredLeads();leadResultCount.textContent=`${a.length}건`;if(!a.length){leadTableBody.innerHTML='<tr><td colspan="12"><div class="empty">등록된 Lead가 없습니다. 업체 직접 등록 또는 Excel 일괄 업로드를 이용해 주세요.</div></td></tr>';return}
-  leadTableBody.innerHTML=a.map(l=>`<tr><td>${escapeHTML(l.eventName)}</td><td><strong>${escapeHTML(l.company)}</strong>${l.source==='QR'?' <span class="badge" title="QR 방문 등록">QR</span>':''}${l.role==='의사'?' <span class="badge hot">의사</span>':l.role?` <span class="badge gray">${escapeHTML(l.role)}</span>`:''}${l.source==='QR'&&l.contactName?`<div class="vp-sub">${l.dept?escapeHTML(l.dept)+' · ':''}${escapeHTML(l.contactName)}${l.memo?' · '+escapeHTML(l.memo):''}</div>`:''}</td><td>${escapeHTML(l.country)}</td><td>${escapeHTML(l.companyType)}</td><td class="wrap">${escapeHTML(l.products)}</td><td><select class="inline-select" id="grade_${l.id}">${leadGrades.map(x=>`<option ${l.grade===x?'selected':''}>${x}</option>`).join('')}</select></td><td><select class="inline-select" id="status_${l.id}">${leadStatuses.map(x=>`<option ${l.followUpStatus===x?'selected':''}>${x}</option>`).join('')}</select></td><td class="wrap"><input style="min-width:180px;height:34px" id="last_${l.id}" value="${escapeHTML(l.lastAction)}"></td><td><input class="inline-date" type="date" id="next_${l.id}" value="${escapeHTML(l.nextActionDate)}"></td><td>${escapeHTML(l.owner)}</td><td>${escapeHTML(l.email||l.phone||'-')}</td><td><button class="btn small" onclick="saveLeadRow('${l.id}')">저장</button></td></tr>`).join('')
+  const ev=leadEventFilter.value;leadEventFilter.value='';const base=getFilteredLeads();leadEventFilter.value=ev;
+  const a=ev?base.filter(l=>String(l.eventId)===String(ev)):base;
+  leadResultCount.textContent=`${a.length}건`;
+  /* 행사별 묶음 */
+  const groups={};base.forEach(l=>{const k=String(l.eventId||'');(groups[k]=groups[k]||{meta:leadEventMeta(k,l.eventName),list:[]}).list.push(l)});
+  const order=Object.values(groups).sort((x,y)=>String(y.meta.start||'').localeCompare(String(x.meta.start||'')));
+  const fd=d=>d?String(d).slice(2).replace(/-/g,'.'):'';
+  const all=leadStats(base);
+  document.getElementById('leadEventChips').innerHTML=`<button class="ev-chip${!ev?' on':''}" onclick="pickLeadEvent('')"><small>전체 행사</small><span class="n">${all.n}${all.doc?`<em>의사 ${all.doc}</em>`:''}</span><small>${order.length}개 행사</small></button>`+
+    order.map(g=>{const st=leadStats(g.list);return `<button class="ev-chip${ev===g.meta.id?' on':''}" title="${escapeHTML(g.meta.name)}" onclick="pickLeadEvent('${escapeHTML(g.meta.id)}')"><b>${escapeHTML(g.meta.name)}</b><span class="n">${st.n}${st.doc?`<em>의사 ${st.doc}</em>`:''}</span><small>${fd(g.meta.start)||'날짜 미정'}${st.qr?` · QR ${st.qr}`:''}${st.hot?` · Hot ${st.hot}`:''}</small></button>`}).join('');
+  if(!a.length){leadTableBody.innerHTML='<tr><td colspan="12"><div class="empty">등록된 Lead가 없습니다. 업체 직접 등록 또는 Excel 일괄 업로드를 이용해 주세요.</div></td></tr>';return}
+  const row=l=>`<tr><td title="${escapeHTML(leadEventMeta(l.eventId,l.eventName).name)}">${escapeHTML(leadEventMeta(l.eventId,l.eventName).name)}</td><td><strong>${escapeHTML(l.company)}</strong>${l.source==='QR'?' <span class="badge" title="QR 방문 등록">QR</span>':''}${l.role==='의사'?' <span class="badge hot">의사</span>':l.role?` <span class="badge gray">${escapeHTML(l.role)}</span>`:''}${l.source==='QR'&&l.contactName?`<div class="vp-sub">${l.dept?escapeHTML(l.dept)+' · ':''}${escapeHTML(l.contactName)}${l.memo?' · '+escapeHTML(l.memo):''}</div>`:''}</td><td>${escapeHTML(l.country)}</td><td>${escapeHTML(l.companyType)}</td><td class="wrap">${escapeHTML(l.products)}</td><td><select class="inline-select" id="grade_${l.id}">${leadGrades.map(x=>`<option ${l.grade===x?'selected':''}>${x}</option>`).join('')}</select></td><td><select class="inline-select" id="status_${l.id}">${leadStatuses.map(x=>`<option ${l.followUpStatus===x?'selected':''}>${x}</option>`).join('')}</select></td><td class="wrap"><input style="min-width:180px;height:34px" id="last_${l.id}" value="${escapeHTML(l.lastAction)}"></td><td><input class="inline-date" type="date" id="next_${l.id}" value="${escapeHTML(l.nextActionDate)}"></td><td>${escapeHTML(l.owner)}</td><td>${escapeHTML(l.email||l.phone||'-')}</td><td><button class="btn small" onclick="saveLeadRow('${l.id}')">저장</button></td></tr>`;
+  if(ev){leadTableBody.innerHTML=a.map(row).join('');return}
+  leadTableBody.innerHTML=order.map(g=>{const st=leadStats(g.list);return `<tr class="ev-group" onclick="pickLeadEvent('${escapeHTML(g.meta.id)}')"><td colspan="12">${escapeHTML(g.meta.name)}<span>${fd(g.meta.start)}${g.meta.end&&g.meta.end!==g.meta.start?' – '+fd(g.meta.end).slice(3):''} · 리드 ${st.n}${st.doc?' · 의사 '+st.doc:''}${st.qr?' · QR '+st.qr:''} · 이 행사만 보기 →</span></td></tr>`+g.list.map(row).join('')}).join('');
 }
 
 
