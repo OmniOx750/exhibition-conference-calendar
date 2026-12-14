@@ -61,12 +61,12 @@ const $=s=>document.querySelector(s), card=$('#card');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EV=null;
 
-function call(params,timeout=25000){return new Promise((res,rej)=>{
-  const cb='__v'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');
-  const t=setTimeout(()=>{done();rej(new Error('연결이 지연되고 있어요. 다시 시도해 주세요.'))},timeout);
-  function done(){clearTimeout(t);delete window[cb];sc.remove()}
-  window[cb]=d=>{done();res(d)};sc.onerror=()=>{done();rej(new Error('연결에 실패했어요. 다시 시도해 주세요.'))};
-  sc.src=API+'?'+new URLSearchParams({...params,callback:cb,t:Date.now()});document.body.appendChild(sc)})}
+/* 로그인 쿠키 없이(익명) 호출 — 여러 Google 계정에 로그인된 폰에서도 막히지 않게 */
+async function call(params,timeout=25000){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),timeout);
+  try{const r=await fetch(API+'?'+new URLSearchParams({...params,t:Date.now()}),{credentials:'omit',signal:ac.signal});return await r.json()}
+  catch(e){throw new Error(e.name==='AbortError'?'연결이 지연되고 있어요. 다시 시도해 주세요.':'연결에 실패했어요. 다시 시도해 주세요.')}
+  finally{clearTimeout(t)}}
 
 const fmt=d=>d?d.slice(5).replace('-','.'):'';
 function pick(list){
