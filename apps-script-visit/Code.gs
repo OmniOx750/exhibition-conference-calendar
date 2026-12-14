@@ -14,7 +14,7 @@
 const SHEET_ID_ = '1mrk1MDtFuBhAI9h2KEhW3BDNQdiE10JmLWQS1JPXMp8';
 const TZ_ = 'Asia/Seoul';
 const LEAD_COLS_ = ['id','eventId','eventName','company','country','companyType','contactName','email','phone',
-  'products','grade','followUpStatus','lastAction','nextActionDate','owner','memo','createdAt','updatedAt','source','consentAt','dept'];
+  'products','grade','followUpStatus','lastAction','nextActionDate','owner','memo','createdAt','updatedAt','source','consentAt','dept','role'];
 const VISIT_COLS_ = ['eventId','title','intro','mode','updatedAt'];
 
 let CB_ = '';
@@ -75,8 +75,9 @@ function clean_(s, n) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').
 function submit_(p) {
   if (p.hp) return { ok: true };                     // 봇용 숨김 칸에 값이 있으면 조용히 무시
   if (p.agree !== '1') throw new Error('개인정보 수집·이용에 동의해 주세요.');
-  const company = clean_(p.company, 80), dept = clean_(p.dept, 40), name = clean_(p.name, 40), phone = clean_(p.phone, 40), memo = clean_(p.memo, 500);
+  const company = clean_(p.company, 80), dept = clean_(p.dept, 40), role = ['의사','간호사','의공','기타'].indexOf(p.role) >= 0 ? p.role : '', name = clean_(p.name, 40), phone = clean_(p.phone, 40), memo = clean_(p.memo, 500);
   if (!company) throw new Error('병원명을 입력해 주세요.');
+  if (!role) throw new Error('직종을 선택해 주세요.');
   if (!name) throw new Error('이름을 입력해 주세요.');
   if (String(phone).replace(/\D/g, '').length < 8) throw new Error('연락처를 확인해 주세요.');
 
@@ -96,8 +97,8 @@ function submit_(p) {
     if (miss.length) { sh.getRange(1, head.length + 1, 1, miss.length).setValues([miss]); head = head.concat(miss); }
     const now = new Date().toISOString();
     const lead = { id: Utilities.getUuid(), eventId: ev ? ev.id : '', eventName: ev ? ev.name : '행사 미지정 (QR)',
-      company: company, dept: dept, country: '대한민국', companyType: 'Hospital', contactName: name, phone: /^\d+$/.test(phone) ? "'" + phone : phone,
-      grade: 'Warm', followUpStatus: '미접촉', lastAction: 'QR 방문 등록', memo: memo,
+      company: company, dept: dept, role: role, country: '대한민국', companyType: 'Hospital', contactName: name, phone: /^\d+$/.test(phone) ? "'" + phone : phone,
+      grade: role === '의사' ? 'Hot' : 'Warm', followUpStatus: '미접촉', lastAction: 'QR 방문 등록', memo: memo,
       createdAt: now, updatedAt: now, source: 'QR', consentAt: now };
     sh.appendRow(head.map(h => lead[h] === undefined ? '' : lead[h]));
   } finally { lock.releaseLock(); }
