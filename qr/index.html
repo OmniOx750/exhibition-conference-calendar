@@ -83,6 +83,7 @@ function form(){
     <label for="company">병원명<i>*</i></label><input id="company" name="company" maxlength="80" autocomplete="organization" placeholder="예) ○○대학교병원" required>
     <label for="dept">진료과</label><input id="dept" name="dept" maxlength="40" placeholder="예) 호흡기내과, 응급의학과">
     <label>직종<i>*</i></label><div class="role" id="role">${['의사','간호사','의공','기타'].map(r=>`<button type="button" data-r="${r}">${r}</button>`).join('')}</div>
+    <input id="roleEtc" maxlength="30" placeholder="직종을 적어 주세요 (예: 학생, 구매팀, 대리점)" style="display:none;margin-top:8px">
     <label for="name">이름<i>*</i></label><input id="name" name="name" maxlength="40" autocomplete="name" placeholder="성함" required>
     <label for="phone">연락처<i>*</i></label><input id="phone" name="phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="010-0000-0000" required>
     <label for="memo">비고</label><textarea id="memo" name="memo" maxlength="500" placeholder="관심 제품, 궁금한 점 등 (선택)"></textarea>
@@ -92,11 +93,11 @@ function form(){
     <div class="err" id="err"></div>
     <button class="btn" id="go">등록하기</button>
   </form>`;
-  let role='';$('#role').querySelectorAll('button').forEach(b=>b.onclick=()=>{role=b.dataset.r;$('#role').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  let role='';$('#role').querySelectorAll('button').forEach(b=>b.onclick=()=>{role=b.dataset.r;$('#role').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const e=$('#roleEtc');e.style.display=role==='기타'?'block':'none';if(role==='기타')e.focus()});
   $('#more').onclick=()=>$('#terms').classList.toggle('on');
   $('#phone').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'');if(/^01\d/.test(d)&&d.length<=11)e.target.value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4)});
   $('#f').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,err=$('#err');err.textContent='';
-    const v={company:f.company.value.trim(),dept:f.dept.value.trim(),role,name:f.name.value.trim(),phone:f.phone.value.trim(),memo:f.memo.value.trim(),hp:f.hp.value};
+    const v={company:f.company.value.trim(),dept:f.dept.value.trim(),role,roleEtc:role==='기타'?$('#roleEtc').value.trim():'',name:f.name.value.trim(),phone:f.phone.value.trim(),memo:f.memo.value.trim(),hp:f.hp.value};
     if(!v.company)return err.textContent='병원명을 입력해 주세요.',f.company.focus();
     if(!v.role)return err.textContent='직종을 선택해 주세요.';
     if(!v.name)return err.textContent='이름을 입력해 주세요.',f.name.focus();

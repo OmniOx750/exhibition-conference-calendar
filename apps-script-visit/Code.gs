@@ -75,7 +75,7 @@ function clean_(s, n) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').
 function submit_(p) {
   if (p.hp) return { ok: true };                     // 봇용 숨김 칸에 값이 있으면 조용히 무시
   if (p.agree !== '1') throw new Error('개인정보 수집·이용에 동의해 주세요.');
-  const company = clean_(p.company, 80), dept = clean_(p.dept, 40), role = ['의사','간호사','의공','기타'].indexOf(p.role) >= 0 ? p.role : '', name = clean_(p.name, 40), phone = clean_(p.phone, 40), memo = clean_(p.memo, 500);
+  const company = clean_(p.company, 80), dept = clean_(p.dept, 40), roleEtc = clean_(p.roleEtc, 30), role = ['의사','간호사','의공','기타'].indexOf(p.role) >= 0 ? (p.role === '기타' && roleEtc ? '기타(' + roleEtc + ')' : p.role) : '', name = clean_(p.name, 40), phone = clean_(p.phone, 40), memo = clean_(p.memo, 500);
   if (!company) throw new Error('병원명을 입력해 주세요.');
   if (!role) throw new Error('직종을 선택해 주세요.');
   if (!name) throw new Error('이름을 입력해 주세요.');
