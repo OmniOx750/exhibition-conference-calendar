@@ -26,8 +26,12 @@ const EVENT_HEADER_MAP = {
 const LEAD_HEADERS = [
   'id','eventId','eventName','company','country','companyType','contactName','email','phone',
   'products','grade','followUpStatus','lastAction','nextActionDate','owner','memo',
-  'createdAt','updatedAt'
+  'createdAt','updatedAt','source','consentAt'
 ];
+
+/* QR 방문 등록 페이지 설정 (공개 접수 서버 apps-script-visit 이 읽음) */
+const VISIT_SHEET_NAME = 'VisitPages';
+const VISIT_HEADERS = ['eventId','title','intro','mode','updatedAt'];
 
 const INSIGHT_HEADERS = [
   'eventId','eventName','actualCost','costAssessment','visitorQuality','productFit',
@@ -50,7 +54,8 @@ function doGet(e) {
         success: true,
         events: listEvents_(),
         leads: listRows_(getOrCreateSheet_(LEAD_SHEET_NAME, LEAD_HEADERS), LEAD_HEADERS),
-        insights: listRows_(getOrCreateSheet_(INSIGHT_SHEET_NAME, INSIGHT_HEADERS), INSIGHT_HEADERS)
+        insights: listRows_(getOrCreateSheet_(INSIGHT_SHEET_NAME, INSIGHT_HEADERS), INSIGHT_HEADERS),
+        visitPages: listRows_(getOrCreateSheet_(VISIT_SHEET_NAME, VISIT_HEADERS), VISIT_HEADERS)
       });
     }
 
@@ -107,6 +112,10 @@ function doPost(e) {
 
     if (action === 'saveInsight') {
       return json_({ success: true, insight: saveInsight_(body.insight || {}) });
+    }
+
+    if (action === 'saveVisitPage') {
+      return json_({ success: true, page: saveVisitPage_(body.page || {}) });
     }
 
     if (action === 'bulkUpsertLeads') {
@@ -546,4 +555,41 @@ function deleteLead_(id) {
 
   sheet.deleteRow(row);
   return id;
+}
+
+function saveVisitPage_(page) {
+  if (!page.eventId) throw new Error('행사 ID가 없습니다.');
+  const sheet = getOrCreateSheet_(VISIT_SHEET_NAME, VISIT_HEADERS);
+  const obj = {
+    eventId: String(page.eventId),
+    title: String(page.title || '').slice(0, 120),
+    intro: String(page.intro || '').slice(0, 1000),
+    mode: ['auto', 'on', 'off'].indexOf(page.mode) >= 0 ? page.mode : 'auto',
+    updatedAt: new Date().toISOString()
+  };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    // '지금 열기'는 한 번에 한 행사만 (다른 행사의 on 은 auto 로 돌림)
+    if (obj.mode === 'on') {
+      listRows_(sheet, VISIT_HEADERS).forEach(r => {
+        if (String(r.eventId) !== obj.eventId && r.mode === 'on') {
+          const row = findRowByKey_(sheet, 'eventId', r.eventId);
+          if (row >= 2) writeObjectRow_(sheet, row, { mode: 'auto' }, VISIT_HEADERS);
+        }
+      });
+    }
+    const row = findRowByKey_(sheet, 'eventId', obj.eventId);
+    if (row >= 2) writeObjectRow_(sheet, row, obj, VISIT_HEADERS);
+    else appendObject_(sheet, obj, VISIT_HEADERS);
+  } finally { lock.releaseLock(); }
+  return obj;
+}
+
+function findRowByKey_(sheet, key, value) {
+  if (sheet.getLastRow() < 2) return -1;
+  const idx = headerMap_(sheet).map[key];
+  if (idx === undefined) return -1;
+  const values = sheet.getRange(2, idx + 1, sheet.getLastRow() - 1, 1).getValues().flat();
+  const pos = values.findIndex(v => String(v) === String(value));
+  return pos < 0 ? -1 : pos + 2;
 }

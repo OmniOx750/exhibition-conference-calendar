@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ff">
+<meta name="robots" content="noindex">
+<title>MEKICS · 부스 방문 등록</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;color:#172036;
+  background:radial-gradient(ellipse 80% 45% at -10% -6%,rgba(255,185,214,.62),transparent 66%),radial-gradient(ellipse 75% 42% at 110% 0%,rgba(196,186,255,.66),transparent 64%),radial-gradient(ellipse 80% 40% at 50% 110%,rgba(170,214,255,.5),transparent 70%),linear-gradient(160deg,#fff9fc,#f7f4ff 46%,#eff7fc);
+  min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+.brand{display:flex;align-items:center;gap:10px;margin:4px 2px 18px}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#3973f6,#7b5cf0);box-shadow:0 6px 16px rgba(74,92,240,.28)}
+.logo img{width:26px}
+.brand b{font-size:15px;letter-spacing:.2px}.brand small{display:block;color:#7b8399;font-size:12px;margin-top:1px}
+.card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:24px;padding:22px 20px;box-shadow:0 16px 40px rgba(54,49,85,.08);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:#4b5ff0;background:rgba(75,95,240,.09);padding:5px 10px;border-radius:999px;margin-bottom:10px}
+h1{font-size:22px;line-height:1.32;margin:0 0 6px;word-break:keep-all}
+.intro{color:#5a6479;font-size:14.5px;line-height:1.6;margin:0 0 4px;white-space:pre-line;word-break:keep-all}
+form{margin-top:18px}
+label{display:block;font-size:13px;font-weight:700;color:#3a4358;margin:14px 2px 7px}
+label i{font-style:normal;color:#e0567a;margin-left:2px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:#172036;background:rgba(255,255,255,.9);border:1px solid #dfe3ee;border-radius:14px;padding:14px 15px;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none}
+textarea{min-height:92px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus{border-color:#6b7cf6;box-shadow:0 0 0 4px rgba(107,124,246,.14)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.agree{display:flex;align-items:flex-start;gap:10px;margin:18px 2px 0;font-size:14px;color:#3a4358}
+.agree input{width:22px;height:22px;flex:0 0 22px;margin:0;padding:0;border-radius:7px;accent-color:#4b5ff0;-webkit-appearance:checkbox}
+.agree button{all:unset;color:#6b7690;text-decoration:underline;font-size:13px;cursor:pointer;margin-left:2px}
+.terms{display:none;margin:10px 2px 0;padding:12px 14px;border-radius:12px;background:rgba(240,242,250,.9);color:#5a6479;font-size:12.5px;line-height:1.65}
+.terms.on{display:block}
+.btn{display:block;width:100%;margin-top:20px;padding:16px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3973f6,#7259ef);box-shadow:0 10px 24px rgba(74,92,240,.3);cursor:pointer}
+.btn:disabled{opacity:.55}
+.err{color:#d9466c;font-size:13.5px;margin:12px 2px 0;min-height:1em}
+.pick{display:grid;gap:10px;margin-top:14px}
+.pick button{all:unset;display:block;padding:16px;border-radius:16px;background:rgba(255,255,255,.85);border:1px solid #e1e5f0;cursor:pointer}
+.pick b{display:block;font-size:16px}.pick small{color:#7b8399;font-size:12.5px}
+.done{text-align:center;padding:14px 4px 6px}
+.done .ok{width:64px;height:64px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;font-size:30px;color:#fff;background:linear-gradient(135deg,#34c38f,#3aa3e8);box-shadow:0 10px 24px rgba(52,195,143,.3)}
+.done h1{font-size:21px}
+.link{all:unset;display:inline-block;margin-top:16px;color:#4b5ff0;font-weight:700;font-size:14px;cursor:pointer}
+.foot{text-align:center;color:#9aa2b5;font-size:11.5px;margin-top:18px}
+.load{color:#7b8399;font-size:14px;text-align:center;padding:30px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="logo"><img src="../assets/mek-logo-w.png" alt=""></div><div><b>MEKICS</b><small>멕아이씨에스 · 호흡치료 의료기기</small></div></div>
+  <div class="card" id="card"><div class="load">불러오는 중…</div></div>
+  <div class="foot">© MEKICS Co., Ltd.</div>
+</div>
+<script>
+const API='';  // 공개 접수 서버(apps-script-visit) 웹 앱 주소
+const $=s=>document.querySelector(s), card=$('#card');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let EV=null;
+
+function call(params,timeout=25000){return new Promise((res,rej)=>{
+  const cb='__v'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');
+  const t=setTimeout(()=>{done();rej(new Error('연결이 지연되고 있어요. 다시 시도해 주세요.'))},timeout);
+  function done(){clearTimeout(t);delete window[cb];sc.remove()}
+  window[cb]=d=>{done();res(d)};sc.onerror=()=>{done();rej(new Error('연결에 실패했어요. 다시 시도해 주세요.'))};
+  sc.src=API+'?'+new URLSearchParams({...params,callback:cb,t:Date.now()});document.body.appendChild(sc)})}
+
+const fmt=d=>d?d.slice(5).replace('-','.'):'';
+function pick(list){
+  card.innerHTML=`<span class="tag">방문 등록</span><h1>어느 행사에서 오셨나요?</h1>
+  <div class="pick">${list.map((e,i)=>`<button data-i="${i}"><b>${esc(e.title)}</b><small>${fmt(e.start)}${e.end&&e.end!==e.start?' – '+fmt(e.end):''}</small></button>`).join('')}</div>`;
+  card.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{EV=list[b.dataset.i];form()});
+}
+
+function form(){
+  const title=EV?EV.title:'MEKICS 방문 등록', intro=EV?EV.intro:'';
+  card.innerHTML=`<span class="tag">${EV?'부스 방문 등록':'문의 남기기'}</span>
+  <h1>${esc(title)}</h1>${intro?`<p class="intro">${esc(intro)}</p>`:`<p class="intro">연락처를 남겨 주시면 담당자가 연락드리겠습니다.</p>`}
+  <form id="f" novalidate autocomplete="on">
+    <label for="company">병원명<i>*</i></label><input id="company" name="company" maxlength="80" autocomplete="organization" placeholder="예) ○○대학교병원" required>
+    <label for="name">이름<i>*</i></label><input id="name" name="name" maxlength="40" autocomplete="name" placeholder="성함" required>
+    <label for="phone">연락처<i>*</i></label><input id="phone" name="phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="010-0000-0000" required>
+    <label for="memo">비고</label><textarea id="memo" name="memo" maxlength="500" placeholder="진료과, 관심 제품, 궁금한 점 등 (선택)"></textarea>
+    <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="agree"><input type="checkbox" id="agree"><div><label for="agree" style="display:inline;margin:0;font-weight:600">개인정보 수집·이용에 동의합니다</label><i style="font-style:normal;color:#e0567a">*</i> <button type="button" id="more">내용 보기</button></div></div>
+    <div class="terms" id="terms"><b>수집 항목</b> 병원명, 이름, 연락처, 비고<br><b>목적</b> 제품 안내 및 상담 연락<br><b>보관 기간</b> 수집일로부터 2년 또는 삭제 요청 시까지<br>동의를 거부할 수 있으며, 이 경우 방문 등록이 제한됩니다.<br>수집자: (주)멕아이씨에스</div>
+    <div class="err" id="err"></div>
+    <button class="btn" id="go">등록하기</button>
+  </form>`;
+  $('#more').onclick=()=>$('#terms').classList.toggle('on');
+  $('#phone').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'');if(/^01\d/.test(d)&&d.length<=11)e.target.value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4)});
+  $('#f').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,err=$('#err');err.textContent='';
+    const v={company:f.company.value.trim(),name:f.name.value.trim(),phone:f.phone.value.trim(),memo:f.memo.value.trim(),hp:f.hp.value};
+    if(!v.company)return err.textContent='병원명을 입력해 주세요.',f.company.focus();
+    if(!v.name)return err.textContent='이름을 입력해 주세요.',f.name.focus();
+    if(v.phone.replace(/\D/g,'').length<8)return err.textContent='연락처를 확인해 주세요.',f.phone.focus();
+    if(!$('#agree').checked)return err.textContent='개인정보 수집·이용에 동의해 주세요.';
+    const b=$('#go');b.disabled=true;b.textContent='등록 중…';
+    try{const r=await call({action:'submit',eventId:EV?EV.id:'',agree:'1',...v});if(!r.ok)throw new Error(r.error||'등록하지 못했어요.');done(v)}
+    catch(e){err.textContent=e.message;b.disabled=false;b.textContent='등록하기'}};
+}
+
+function done(v){
+  card.innerHTML=`<div class="done"><div class="ok">✓</div><h1>등록되었습니다</h1>
+  <p class="intro">${esc(v.name)}님, 방문해 주셔서 감사합니다.<br>담당자가 곧 연락드리겠습니다.</p>
+  <button class="link" id="again">다른 분 등록하기</button></div>`;
+  $('#again').onclick=form;
+}
+
+(async()=>{
+  try{const r=await call({action:'page'});if(!r.ok)throw new Error(r.error);
+    const list=r.events||[];if(list.length>1)pick(list);else{EV=list[0]||null;form()}}
+  catch(e){EV=null;form()}
+})();
+</script>
+</body>
+</html>
