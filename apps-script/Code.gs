@@ -26,7 +26,7 @@ const EVENT_HEADER_MAP = {
 const LEAD_HEADERS = [
   'id','eventId','eventName','company','country','companyType','contactName','email','phone',
   'products','grade','followUpStatus','lastAction','nextActionDate','owner','memo',
-  'createdAt','updatedAt','source','consentAt'
+  'createdAt','updatedAt','source','consentAt','dept'
 ];
 
 /* QR 방문 등록 페이지 설정 (공개 접수 서버 apps-script-visit 이 읽음) */
